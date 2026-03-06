@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据管理 - 订单物流共享平台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; min-height: 100vh; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    h1 { text-align: center; color: #333; margin-bottom: 20px; font-size: 24px; }
+    
+    .nav { text-align: center; margin-bottom: 20px; }
+    .nav a { color: #007bff; text-decoration: none; font-size: 14px; margin: 0 10px; }
+    .nav a:hover { text-decoration: underline; }
+    
+    .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .btn { padding: 10px 20px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.3s; }
+    .btn-primary { background: #007bff; color: #fff; }
+    .btn-primary:hover { background: #0056b3; }
+    .btn-success { background: #28a745; color: #fff; }
+    .btn-success:hover { background: #1e7e34; }
+    .btn-danger { background: #dc3545; color: #fff; }
+    .btn-danger:hover { background: #c82333; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    
+    .search-box { flex: 1; min-width: 200px; }
+    .search-box input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    
+    .table-wrapper { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; overflow-x: auto; display: block; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; white-space: nowrap; }
+    th { background: #f8f9fa; font-weight: 600; color: #333; }
+    tr:hover { background: #f5f5f5; }
+    td { color: #555; }
+    
+    .action-btns { display: flex; gap: 6px; }
+    .action-btns .btn { padding: 6px 12px; font-size: 12px; }
+    
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; }
+    .modal.show { display: flex; align-items: center; justify-content: center; }
+    .modal-content { background: #fff; padding: 24px; border-radius: 12px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+    .modal h2 { margin-bottom: 20px; font-size: 18px; }
+    .modal .form-group { margin-bottom: 12px; }
+    .modal label { display: block; margin-bottom: 4px; font-weight: 500; color: #555; }
+    .modal input, .modal textarea { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .modal textarea { min-height: 60px; }
+    .modal-buttons { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-buttons .btn { flex: 1; }
+    
+    .empty { text-align: center; padding: 40px; color: #999; }
+    
+    .info { background: #e7f3ff; padding: 10px 15px; border-radius: 6px; margin-bottom: 15px; color: #0056b3; font-size: 14px; }
+    
+    .loading { text-align: center; padding: 40px; color: #666; }
+    
+    @media (max-width: 768px) {
+      table { font-size: 12px; }
+      th, td { padding: 8px; }
+      .action-btns { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav">
+      <a href="index.html">← 返回首页</a>
+    </div>
+    
+    <h1>📋 数据管理</h1>
+    
+    <div class="info">💡 此页面可导出全部订单数据、修改和删除订单信息</div>
+    
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜索订单号、供货单位..." oninput="filterData()">
+      </div>
+      <button class="btn btn-success" onclick="exportData()">📥 导出Excel</button>
+      <button class="btn btn-secondary" onclick="loadData()">🔄 刷新</button>
+    </div>
+    
+    <div class="table-wrapper">
+      <div id="loading" class="loading">加载中...</div>
+      <table id="dataTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>订货订单号</th>
+            <th>物流单号</th>
+            <th>供货单位</th>
+            <th>联系方式</th>
+            <th>订货物品</th>
+            <th>创建时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+        </tbody>
+      </table>
+      <div id="emptyMsg" class="empty" style="display:none;">暂无数据</div>
+    </div>
+  </div>
+  
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <h2>✏️ 修改订单</h2>
+      <input type="hidden" id="editOrderId">
+      <div class="form-group">
+        <label>物流单号</label>
+        <input type="text" id="editLogisticsNo">
+      </div>
+      <div class="form-group">
+        <label>供货单位</label>
+        <input type="text" id="editSupplierName">
+      </div>
+      <div class="form-group">
+        <label>联系方式</label>
+        <input type="text" id="editSupplierContact">
+      </div>
+      <div class="form-group">
+        <label>订货物品（用逗号分隔）</label>
+        <textarea id="editItems"></textarea>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+        <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const API_KEY = 'eJRzUOLyoUs0NkxUzc8v0i8q0i8u0i9JzMvWTc4v0i8qKUpNzNHNTy4pys9KSQcAR2kLvg==';
+    const DB_KEY = 'orders';
+    const API_BASE = 'https://www.jsonstore.io/' + API_KEY;
+    
+    let allData = [];
+    
+    async function getOrders() {
+      try {
+        const res = await fetch(API_BASE + '/' + DB_KEY);
+        const data = await res.json();
+        return data.result || {};
+      } catch (err) {
+        return {};
+      }
+    }
+    
+    async function saveOrders(orders) {
+      await fetch(API_BASE + '/' + DB_KEY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orders)
+      });
+    }
+    
+    async function loadData() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('dataTable').style.display = 'none';
+      document.getElementById('emptyMsg').style.display = 'none';
+      
+      try {
+        const orders = await getOrders();
+        allData = Object.values(orders);
+        renderTable(allData);
+      } catch (err) {
+        alert('加载数据失败');
+      }
+      
+      document.getElementById('loading').style.display = 'none';
+    }
+    
+    function renderTable(data) {
+      const tbody = document.getElementById('tableBody');
+      const emptyMsg = document.getElementById('emptyMsg');
+      
+      if (!data.length) {
+        tbody.innerHTML = '';
+        document.getElementById('dataTable').style.display = 'none';
+        emptyMsg.style.display = 'block';
+        return;
+      }
+      
+      document.getElementById('dataTable').style.display = 'table';
+      emptyMsg.style.display = 'none';
+      
+      tbody.innerHTML = data.map(item => `
+        <tr>
+          <td>${item.orderId || '-'}</td>
+          <td>${item.logisticsNo || '-'}</td>
+          <td>${item.supplierName || '-'}</td>
+          <td>${item.supplierContact || '-'}</td>
+          <td>${Array.isArray(item.items) ? item.items.join(', ') : '-'}</td>
+          <td>${item.createdAt ? new Date(item.createdAt).toLocaleString() : '-'}</td>
+          <td>
+            <div class="action-btns">
+              <button class="btn btn-primary" onclick="openEdit('${item.orderId}')">修改</button>
+              <button class="btn btn-danger" onclick="deleteOrder('${item.orderId}')">删除</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+    
+    function filterData() {
+      const keyword = document.getElementById('searchInput').value.toLowerCase();
+      if (!keyword) {
+        renderTable(allData);
+        return;
+      }
+      const filtered = allData.filter(item => 
+        (item.orderId || '').toLowerCase().includes(keyword) ||
+        (item.supplierName || '').toLowerCase().includes(keyword) ||
+        (item.logisticsNo || '').toLowerCase().includes(keyword)
+      );
+      renderTable(filtered);
+    }
+    
+    function exportData() {
+      const data = allData.map(item => ({
+        '订货订单号': item.orderId,
+        '物流单号': item.logisticsNo || '',
+        '供货单位': item.supplierName || '',
+        '联系方式': item.supplierContact || '',
+        '订货物品': Array.isArray(item.items) ? item.items.join(', ') : '',
+        '创建时间': item.createdAt ? new Date(item.createdAt).toLocaleString() : ''
+      }));
+      
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, '订单数据');
+      XLSX.writeFile(workbook, '订单数据导出.xlsx');
+    }
+    
+    function openEdit(orderId) {
+      const item = allData.find(d => d.orderId === orderId);
+      if (!item) return;
+      
+      document.getElementById('editOrderId').value = orderId;
+      document.getElementById('editLogisticsNo').value = item.logisticsNo || '';
+      document.getElementById('editSupplierName').value = item.supplierName || '';
+      document.getElementById('editSupplierContact').value = item.supplierContact || '';
+      document.getElementById('editItems').value = Array.isArray(item.items) ? item.items.join(', ') : '';
+      
+      document.getElementById('editModal').classList.add('show');
+    }
+    
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('show');
+    }
+    
+    async function saveEdit() {
+      const orderId = document.getElementById('editOrderId').value;
+      const logisticsNo = document.getElementById('editLogisticsNo').value;
+      const supplierName = document.getElementById('editSupplierName').value;
+      const supplierContact = document.getElementById('editSupplierContact').value;
+      const itemsText = document.getElementById('editItems').value;
+      const items = itemsText.split(',').map(i => i.trim()).filter(i => i);
+      
+      try {
+        const orders = await getOrders();
+        
+        if (orders[orderId]) {
+          orders[orderId] = {
+            ...orders[orderId],
+            logisticsNo,
+            supplierName,
+            supplierContact,
+            items
+          };
+          await saveOrders(orders);
+          closeModal();
+          loadData();
+          alert('✅ 修改成功');
+        } else {
+          alert('订单不存在');
+        }
+      } catch (err) {
+        alert('保存失败');
+      }
+    }
+    
+    async function deleteOrder(orderId) {
+      if (!confirm('确定要删除订单 ' + orderId + ' 吗？')) return;
+      
+      try {
+        const orders = await getOrders();
+        delete orders[orderId];
+        await saveOrders(orders);
+        loadData();
+        alert('✅ 删除成功');
+      } catch (err) {
+        alert('删除失败');
+      }
+    }
+    
+    loadData();
+  </script>
+</body>
+</html>

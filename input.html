@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>供货方录入 - 订单物流共享平台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; min-height: 100vh; }
+    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+    h1 { text-align: center; color: #333; margin-bottom: 10px; font-size: 22px; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 14px; }
+    
+    .panel { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; color: #555; font-weight: 500; }
+    .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; transition: border-color 0.3s; }
+    .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #007bff; }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+    
+    .btn { padding: 12px 24px; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; transition: all 0.3s; width: 100%; }
+    .btn-primary { background: #007bff; color: #fff; }
+    .btn-primary:hover { background: #0056b3; }
+    .btn-secondary { background: #6c757d; color: #fff; }
+    .btn-secondary:hover { background: #545b62; }
+    .btn-success { background: #28a745; color: #fff; }
+    .btn-success:hover { background: #1e7e34; }
+    
+    .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-group .btn { flex: 1; }
+    
+    .error { color: #dc3545; padding: 10px; background: #ffeef0; border-radius: 6px; margin-top: 10px; display: none; }
+    .error.show { display: block; }
+    
+    .success { color: #28a745; padding: 10px; background: #d4edda; border-radius: 6px; margin-top: 10px; display: none; }
+    .success.show { display: block; }
+    
+    .import-section { margin-top: 24px; padding-top: 20px; border-top: 2px dashed #eee; }
+    .import-section h3 { color: #333; margin-bottom: 12px; font-size: 16px; }
+    .file-input-wrapper { position: relative; margin-bottom: 12px; }
+    .file-input-wrapper input[type="file"] { width: 100%; padding: 10px; border: 2px dashed #ddd; border-radius: 6px; cursor: pointer; }
+    .file-input-wrapper input[type="file"]:hover { border-color: #007bff; }
+    .import-result { margin-top: 12px; padding: 12px; border-radius: 6px; display: none; }
+    .import-result.show { display: block; }
+    .import-result.success { background: #d4edda; color: #155724; }
+    .import-result.error { background: #f8d7da; color: #721c24; }
+    .import-errors { margin-top: 8px; font-size: 13px; }
+    
+    .nav { text-align: center; margin-bottom: 20px; }
+    .nav a { color: #007bff; text-decoration: none; font-size: 14px; }
+    .nav a:hover { text-decoration: underline; }
+    
+    .loading { text-align: center; padding: 20px; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav">
+      <a href="query.html">切换到收货方查询 →</a>
+    </div>
+    
+    <h1>📦 供货方录入</h1>
+    <p class="subtitle">请在此录入订货订单和物流信息</p>
+    
+    <div class="panel" id="mainPanel">
+      <div class="form-group">
+        <label>订货订单号 *（格式如：JHD-20260306-001）</label>
+        <input type="text" id="orderId" placeholder="请输入订货订单号，如：JHD-20260306-001">
+      </div>
+      <div class="form-group">
+        <label>物流单号 *</label>
+        <input type="text" id="logisticsNo" placeholder="请输入物流单号">
+      </div>
+      <div class="form-group">
+        <label>供货单位名称 *</label>
+        <input type="text" id="supplierName" placeholder="请输入供货单位名称">
+      </div>
+      <div class="form-group">
+        <label>供货单位联系方式</label>
+        <input type="text" id="supplierContact" placeholder="电话或邮箱（选填）">
+      </div>
+      <div class="form-group">
+        <label>订货物品 *</label>
+        <textarea id="items" placeholder="请输入订货物品，每行一个，或用逗号分隔&#10;例如：&#10;商品A 100件&#10;商品B 50箱"></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="submitOrder()">提交订单</button>
+        <button class="btn btn-secondary" onclick="clearForm()">清空</button>
+      </div>
+      <div id="input-error" class="error"></div>
+      <div id="input-success" class="success"></div>
+      
+      <div class="import-section">
+        <h3>📊 批量导入Excel</h3>
+        <p style="margin-bottom: 12px; color: #666; font-size: 14px;">
+          请先下载模板，填写后上传 | 支持 .xlsx/.xls 格式
+        </p>
+        <div class="file-input-wrapper">
+          <input type="file" id="excelFile" accept=".xlsx,.xls">
+        </div>
+        <button class="btn btn-success" onclick="importExcel()">导入Excel</button>
+        <div id="import-result" class="import-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const API_KEY = 'eJRzUOLyoUs0NkxUzc8v0i8q0i8u0i9JzMvWTc4v0i8qKUpNzNHNTy4pys9KSQcAR2kLvg==';
+    const DB_KEY = 'orders';
+    const API_BASE = 'https://www.jsonstore.io/' + API_KEY;
+
+    function showError(message) {
+      document.getElementById('input-error').textContent = message;
+      document.getElementById('input-error').classList.add('show');
+      document.getElementById('input-success').classList.remove('show');
+    }
+
+    function showSuccess(message) {
+      document.getElementById('input-success').textContent = message;
+      document.getElementById('input-success').classList.add('show');
+      document.getElementById('input-error').classList.remove('show');
+    }
+
+    function hideError() {
+      document.getElementById('input-error').classList.remove('show');
+      document.getElementById('input-success').classList.remove('show');
+    }
+
+    async function getOrders() {
+      try {
+        const res = await fetch(API_BASE + '/' + DB_KEY);
+        const data = await res.json();
+        return data.result || {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    async function saveOrders(orders) {
+      await fetch(API_BASE + '/' + DB_KEY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orders)
+      });
+    }
+
+    async function submitOrder() {
+      hideError();
+      
+      const orderId = document.getElementById('orderId').value.trim();
+      const logisticsNo = document.getElementById('logisticsNo').value.trim();
+      const supplierName = document.getElementById('supplierName').value.trim();
+      const supplierContact = document.getElementById('supplierContact').value.trim();
+      const itemsText = document.getElementById('items').value.trim();
+      
+      if (!orderId) { showError('请输入订货订单号'); return; }
+      if (!logisticsNo) { showError('请输入物流单号'); return; }
+      if (!supplierName) { showError('请输入供货单位名称'); return; }
+      if (!itemsText) { showError('请输入订货物品'); return; }
+      
+      const items = itemsText.split('\n').filter(i => i.trim()).map(item => item.trim());
+      
+      try {
+        const orders = await getOrders();
+        
+        if (orders[orderId]) {
+          showError('该订货订单号已存在');
+          return;
+        }
+        
+        orders[orderId] = {
+          orderId,
+          logisticsNo,
+          supplierName,
+          supplierContact,
+          items,
+          createdAt: new Date().toISOString()
+        };
+        
+        await saveOrders(orders);
+        
+        showSuccess('✅ 订单提交成功！');
+        clearForm();
+      } catch (err) {
+        showError('提交失败，请稍后重试');
+      }
+    }
+
+    function clearForm() {
+      document.getElementById('orderId').value = '';
+      document.getElementById('logisticsNo').value = '';
+      document.getElementById('supplierName').value = '';
+      document.getElementById('supplierContact').value = '';
+      document.getElementById('items').value = '';
+      hideError();
+    }
+
+    async function importExcel() {
+      const fileInput = document.getElementById('excelFile');
+      const resultDiv = document.getElementById('import-result');
+      
+      if (!fileInput.files.length) {
+        resultDiv.className = 'import-result show error';
+        resultDiv.innerHTML = '请选择要导入的Excel文件';
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      
+      reader.onload = async function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          
+          if (!jsonData.length) {
+            resultDiv.className = 'import-result show error';
+            resultDiv.innerHTML = 'Excel文件为空';
+            return;
+          }
+          
+          const orders = await getOrders();
+          let success = 0, failed = 0, errors = [];
+          
+          jsonData.forEach((row, index) => {
+            const orderId = row['订货订单号'] || row['orderId'] || row['订单号'];
+            const logisticsNo = row['物流单号'] || row['logisticsNo'] || '';
+            const supplierName = row['供货单位'] || row['supplierName'] || '';
+            const supplierContact = row['联系方式'] || row['contact'] || '';
+            const itemsStr = row['订货物品'] || row['items'] || row['物品'] || '';
+            
+            if (!orderId) {
+              failed++;
+              errors.push(`第${index + 2}行：缺少订货订单号`);
+              return;
+            }
+            
+            if (orders[orderId]) {
+              failed++;
+              errors.push(`第${index + 2}行：订单号"${orderId}"已存在`);
+              return;
+            }
+            
+            const items = itemsStr ? itemsStr.split(/[,，\n]/).map(i => i.trim()).filter(i => i) : [];
+            
+            orders[orderId] = {
+              orderId,
+              logisticsNo,
+              supplierName,
+              supplierContact,
+              items,
+              createdAt: new Date().toISOString()
+            };
+            success++;
+          });
+          
+          await saveOrders(orders);
+          
+          resultDiv.className = 'import-result show success';
+          let html = `导入完成，成功 ${success} 条，失败 ${failed} 条`;
+          if (errors.length > 0) {
+            html += '<div class="import-errors">' + errors.join('<br>') + '</div>';
+          }
+          resultDiv.innerHTML = html;
+          fileInput.value = '';
+        } catch (err) {
+          resultDiv.className = 'import-result show error';
+          resultDiv.innerHTML = '解析Excel失败：' + err.message;
+        }
+      };
+      
+      reader.readAsArrayBuffer(file);
+    }
+  </script>
+</body>
+</html>

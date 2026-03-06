@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>订单物流共享平台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; min-height: 100vh; }
+    .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+    h1 { text-align: center; color: #333; margin-bottom: 40px; font-size: 28px; }
+    
+    .cards { display: flex; flex-direction: column; gap: 20px; }
+    .card { background: #fff; padding: 30px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); text-decoration: none; transition: all 0.3s; }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+    
+    .card-icon { font-size: 48px; margin-bottom: 16px; }
+    .card-title { font-size: 20px; font-weight: 600; color: #333; margin-bottom: 8px; }
+    .card-desc { font-size: 14px; color: #666; }
+    
+    .card.supplier { border-left: 4px solid #007bff; }
+    .card.receiver { border-left: 4px solid #28a745; }
+    .card.admin { border-left: 4px solid #ffc107; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📦 订单物流共享平台</h1>
+    
+    <div class="cards">
+      <a href="input.html" class="card supplier">
+        <div class="card-icon">📝</div>
+        <div class="card-title">供货方录入</div>
+        <div class="card-desc">录入订货订单、物流单号和供货信息</div>
+      </a>
+      
+      <a href="query.html" class="card receiver">
+        <div class="card-icon">🔍</div>
+        <div class="card-title">收货方查询</div>
+        <div class="card-desc">通过订单号查询物流信息和供货单位</div>
+      </a>
+      
+      <a href="admin.html" class="card admin">
+        <div class="card-icon">⚙️</div>
+        <div class="card-title">数据管理</div>
+        <div class="card-desc">导出全部数据、修改和删除订单</div>
+      </a>
+    </div>
+  </div>
+</body>
+</html>
